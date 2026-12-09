@@ -1,0 +1,20 @@
+---
+interface Props {
+  bannerPath?: string;
+  bannerTitle?: string;
+  content: string;
+}
+
+const { bannerPath, bannerTitle, content } = Astro.props;
+---
+<main>
+  <div class="Topbar"> =-=-=</div>
+
+  { bannerPath && (
+    <div class="Banner">
+      <img src={"/images/" + bannerPath} title={bannerTitle} width="500" height="83">
+    </div>
+  )}
+
+  <div class="Post" set:html={content}></div>
+</main>

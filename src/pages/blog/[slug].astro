@@ -1,0 +1,26 @@
+---
+import { getCollection, render } from 'astro:content';
+import FBlogSlot from '../../components/FBlogSlot.astro';
+import BlogFooter from '../../components/BlogFooter.astro';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blogs');
+
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<Layout title={post.data.title ?? 'Blog post'}>
+  <main>
+    <div class="Topbar"> =-=-=</div>
+    <FBlogSlot date={post.data.date} title={post.data.title} post={Content} body={post.body} />
+    <BlogFooter />
+  </main>
+</Layout>

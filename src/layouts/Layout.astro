@@ -1,0 +1,39 @@
+---
+import { ClientRouter } from "astro:transitions";
+interface Props {
+	title?: string;
+	description?: string;
+	logoTitle?: string;
+}
+
+const { title, description, logoTitle = 'maybe true wait who are you' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta http-equiv="X-UA-Compatible" content="ie=edge">
+		<title>{title} - celshaders.com</title>
+		{description && <meta name="description" content={description}>}
+		<link rel="stylesheet" href="/style.css">
+		<link rel="icon" href="/celshaders.ico" type="image/x-icon">
+		<script src="https://unpkg.com/@ruffle-rs/ruffle" is:inline></script>
+		<ClientRouter />
+	</head>
+	<body>
+		<aside class="sidenav">
+			<img src="/images/cscomlogo.webp" title={logoTitle} width="180" height="180"><br>
+			<div class="Sidebarbuttons">  <a href="/"> Home</a></div>
+			<div class="Sidebarbuttons"> <a href="/AboutMe"> About Me</a> </div>
+			<div class="Sidebarbuttons"> <a href="https://Youtube.com/@celshaders"> Youtube</a> </div>
+			<div class="Sidebarbuttons"> <a href="https://github.com/celshaders-z"> Github</a> </div>
+			<div class="Sidebarbuttons"> <a href="/feed"> Rss feed</a> </div>
+			<div class="Sidebarbuttons"> <a href="/Contact"> Contact</a> </div>
+		</aside>
+		<slot />
+		<script src="/index.js" is:inline></script>
+	</body>
+</html>
+<!-- Why the FUCK are you looking here. There's nothing here. Okay then, If you want SECRETS, The first person to email me at celshaderscomsecretgamefrfrwow@gmail.com will get a secret all right.. -->

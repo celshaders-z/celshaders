@@ -1,0 +1,19 @@
+---
+const { date, title, href, post, body } = Astro.props;
+
+const PostContent = post;
+const hasBody = Boolean(body && body.trim());
+---
+
+<div class="DateRow">
+	<div class="Date">{date}</div>
+	{href && (
+		<form method="get" action={href}>
+			<button>link</button>
+		</form>
+	)}
+</div>
+<div class="Post">
+	{title && <span>{href ? <a class="PostTitle" href={href}>{title}</a> : title}{hasBody && <br />}</span>}
+	<PostContent />
+</div>

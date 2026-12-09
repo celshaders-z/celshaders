@@ -1,0 +1,34 @@
+---
+import { getCollection, render } from 'astro:content';
+import FBlogSlot from '../components/FBlogSlot.astro';
+import BlogFooter from '../components/BlogFooter.astro';
+import Layout from '../layouts/Layout.astro';
+
+const allPosts = await getCollection('blogs');
+
+const sortedPosts = allPosts.sort((a, b) => Number(b.id) - Number(a.id));
+---
+<Layout title="Fblog" description="celshaders.com is an ugly website full of terrible garbage. Please stay away." logoTitle="ojojojojojojojoj">
+	<main>
+	<div class="Topbar"> =-=-=</div>
+
+	<div class="Banner"><img src="/images/Cscombanner.webp" title="That's right barney, this is a red letter" width="500" height="83"></div>
+
+	{
+		sortedPosts.map(async (entry) => {
+		const { Content } = await render(entry);
+
+		return (
+			<FBlogSlot
+			date={entry.data.date}
+			title={entry.data.title}
+			href={`/blog/${entry.id}/`}
+			body={entry.body}
+			post={Content}
+			/>
+		);
+		})
+	}
+	</main>
+	<BlogFooter />
+</Layout>

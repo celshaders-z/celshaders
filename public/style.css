@@ -1,4 +1,7 @@
 .Date { background-color: azure; width: 150px; border: 1px solid black; padding: 2px; margin: 5px; margin-left:200px; }
+.DateRow { display: flex; align-items: center; margin-left: 200px; }
+.DateRow .Date { margin-left: 0; }
+.DateRow form { display: contents; }
 .Post { background-color: lightgrey; width: 700px; border: 2px solid black; padding: 5px; margin: 20px; margin-left:200px; }
 .Banner { width:1228px; border:0px; padding: 0px; margin-left:200px}
 .Sidebarbuttons { background-color: darkblue; width: 200px; border:2px white; margin-bottom: 2px; margin-top:2px; }
@@ -6,6 +9,11 @@
 .float-container {
     border: 3px solid #fff;
     padding: 20px;
+}
+a {
+  color: white;
+  background-color: transparent;
+  text-decoration: none;
 }
 .float-child {
     width: 50%;
@@ -28,7 +36,7 @@
   margin-left: 200px; 
   padding: 20px;
 }
-<style>
+
 a:link {
   color: white;
   background-color: transparent;
@@ -46,4 +54,28 @@ a:hover {
   background-color: transparent;
   text-decoration: underline;
 }
-</style>
+
+.Post p {
+  margin: 0;
+  display: inline;
+}
+
+.Post p::after {
+  content: " ";
+}
+
+.Post a:link,
+.Post a:visited {
+  color: blue;
+}
+
+.Post a:hover {
+  color: blue;
+  text-decoration: underline;
+}
+
+.Post a.PostTitle,
+.Post a.PostTitle:visited {
+  color: inherit;
+}
+
