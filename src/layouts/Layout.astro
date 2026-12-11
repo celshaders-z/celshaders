@@ -6,7 +6,12 @@ interface Props {
 	logoTitle?: string;
 }
 
-const { title, description, logoTitle = 'maybe true wait who are you' } = Astro.props;
+const { 
+	title, 
+	description = "celshaders.com is an ugly site filled with terrible gargabe. It has stuff in it.", 
+	logoTitle = 'maybe true wait who are you' 
+} = Astro.props;
+
 ---
 
 <!doctype html>
