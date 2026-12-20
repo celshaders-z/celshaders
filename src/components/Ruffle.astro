@@ -1,0 +1,28 @@
+---
+interface Props {
+  src: string;
+  width?: number | string;
+  height?: number | string;
+}
+
+const { src, width = 800, height = 600 } = Astro.props;
+---
+
+<div class="ruffle-container">
+  <embed
+    src={src}
+    width={width}
+    height={height}
+    type="application/x-shockwave-flash"
+  />
+</div>
+
+<script is:inline src="https://unpkg.com"></script>
+
+<style>
+  .ruffle-container {
+    display: flex;
+    justify-content: center;
+    margin: 1.5rem 0;
+  }
+</style>
