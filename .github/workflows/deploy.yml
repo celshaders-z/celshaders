@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -31,6 +33,106 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Generate dist/feed.xml
+        run: |
+          python3 - <<'PY'
+          import glob, html, json, os, re, subprocess
+          from datetime import datetime
+          from email.utils import format_datetime
+          from urllib.parse import quote
+          from zoneinfo import ZoneInfo
+
+          SITE = "https://celshaders.com/"
+          PST = ZoneInfo("America/Los_Angeles")
+
+          def parse_date(s):
+              s = s.strip()
+              try:
+                  if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+                      return datetime.strptime(s, "%Y-%m-%d").date()
+                  m = re.fullmatch(r"([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", s)
+                  return datetime.strptime(f"{m[1][:3]} {m[2]} {m[3]}", "%b %d %Y").date() if m else None
+              except ValueError:
+                  return None
+
+          def unquote_yaml(v):
+              v = v.strip()
+              if len(v) >= 2 and v[0] == '"' and v[-1] == '"':
+                  try:
+                      return json.loads(v)
+                  except ValueError:
+                      return v[1:-1].replace('\\"', '"')
+              if len(v) >= 2 and v[0] == "'" and v[-1] == "'":
+                  return v[1:-1].replace("''", "'")
+              return v
+
+          legacy_times, md_times = {}, {}
+          if subprocess.run(["git", "rev-parse", "--is-shallow-repository"], capture_output=True, text=True).stdout.strip() != "true":
+              cur = None
+              for line in subprocess.run(["git", "log", "--reverse", "--format=COMMIT %aI", "-p", "--", "index.html"], capture_output=True, text=True).stdout.splitlines():
+                  if line.startswith("COMMIT "):
+                      cur = datetime.fromisoformat(line[7:].strip()).astimezone(PST)
+                  elif cur and line.startswith("+") and not line.startswith("+++"):
+                      for m in re.finditer(r'<div class="Date">(.*?)</div>', line):
+                          d = parse_date(m.group(1))
+                          if d and d not in legacy_times:
+                              legacy_times[d] = cur
+              cur = None
+              for line in subprocess.run(["git", "-c", "core.quotePath=false", "log", "--reverse", "--diff-filter=A", "--format=COMMIT %aI", "--name-only", "--", "src/data/"], capture_output=True, text=True).stdout.splitlines():
+                  if line.startswith("COMMIT "):
+                      cur = datetime.fromisoformat(line[7:].strip()).astimezone(PST)
+                  elif cur and line.startswith("src/data/") and line.endswith(".md"):
+                      md_times.setdefault(line, cur)
+
+          posts = []
+          for path in glob.glob("src/data/**/*.md", recursive=True):
+              rel = os.path.relpath(path, "src/data").replace("\\", "/")
+              slug = os.path.splitext(rel)[0]
+              text = open(path, encoding="utf-8").read()
+              m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n?(.*)$", text, re.S)
+              if not m:
+                  continue
+              meta = {k: unquote_yaml(v) for k, v in re.findall(r"^([A-Za-z0-9_-]+):\s*(.*)$", m.group(1), re.M)}
+              date_str = meta.get("date", "").strip()
+              title = meta.get("title", "").strip()
+              body = re.sub(r"<script\b[^>]*>.*?</script>", "", m.group(2), flags=re.I | re.S).strip()
+              body = re.sub(r'\b(href|src)=(["\'])(?!https?://|mailto:|tel:|data:|#|//)/?([^"\']*)\2', rf'\1=\2{SITE}\3\2', body, flags=re.I)
+
+              written = parse_date(date_str)
+              when = (
+                  (legacy_times.get(written) if written else None)
+                  or md_times.get(path.replace("\\", "/"))
+                  or (datetime(written.year, written.month, written.day, 12, tzinfo=PST) if written else datetime.now(PST))
+              )
+              posts.append((int(slug) if slug.isdigit() else -1, when, slug, written, title or date_str or f"Post {slug}", title, body))
+
+          posts.sort(key=lambda p: (p[0], p[1]), reverse=True)
+
+          items = ""
+          for _, when, slug, written, display_title, raw_title, body in posts:
+              guid = f"{written or f'post-{slug}'}-{raw_title or slug}"
+              items += f"""<item>
+          <title>{html.escape(display_title)}</title>
+          <link>{SITE}blog/{quote(slug, safe="/")}/</link>
+          <guid isPermaLink="false">{html.escape(guid)}</guid>
+          <pubDate>{format_datetime(when)}</pubDate>
+          <description><![CDATA[{body.replace("]]>", "]]]]><![CDATA[>")}]]></description>
+          </item>
+          """
+
+          last_build = f"<lastBuildDate>{format_datetime(posts[0][1])}</lastBuildDate>\n" if posts else ""
+          open("dist/feed.xml", "w", encoding="utf-8").write(f"""<?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+          <channel>
+          <title>Fblog - celshaders.com</title>
+          <link>{SITE}</link>
+          <atom:link href="{SITE}feed.xml" rel="self" type="application/rss+xml" />
+          <description>celshaders.com is an ugly website full of terrible garbage. Please stay away.</description>
+          {last_build}{items}</channel>
+          </rss>
+          """)
+          PY
 
       - uses: actions/configure-pages@v5
 
