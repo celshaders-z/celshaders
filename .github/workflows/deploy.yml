@@ -45,6 +45,7 @@ jobs:
 
           SITE = "https://celshaders.com/"
           PST = ZoneInfo("America/Los_Angeles")
+          WEB_ONLY_RE = re.compile(r"<!--\s*web[-_\s]?only\s*-->", re.I)
 
           def parse_date(s):
               s = s.strip()
@@ -96,8 +97,12 @@ jobs:
               meta = {k: unquote_yaml(v) for k, v in re.findall(r"^([A-Za-z0-9_-]+):\s*(.*)$", m.group(1), re.M)}
               date_str = meta.get("date", "").strip()
               title = meta.get("title", "").strip()
-              body = re.sub(r"<script\b[^>]*>.*?</script>", "", m.group(2), flags=re.I | re.S).strip()
-              body = re.sub(r'\b(href|src)=(["\'])(?!https?://|mailto:|tel:|data:|#|//)/?([^"\']*)\2', rf'\1=\2{SITE}\3\2', body, flags=re.I)
+              link = f"{SITE}blog/{quote(slug, safe='/')}/"
+              if WEB_ONLY_RE.search(m.group(2)):
+                  body = f'<p>It is necessary to view this post on the website. <a href="{html.escape(link, quote=True)}">View post on celshaders.com</a></p>'
+              else:
+                  body = re.sub(r"<script\b[^>]*>.*?</script>", "", m.group(2), flags=re.I | re.S).strip()
+                  body = re.sub(r'\b(href|src)=(["\'])(?!https?://|mailto:|tel:|data:|#|//)/?([^"\']*)\2', rf'\1=\2{SITE}\3\2', body, flags=re.I)
 
               written = parse_date(date_str)
               when = (
@@ -105,16 +110,16 @@ jobs:
                   or md_times.get(path.replace("\\", "/"))
                   or (datetime(written.year, written.month, written.day, 12, tzinfo=PST) if written else datetime.now(PST))
               )
-              posts.append((int(slug) if slug.isdigit() else -1, when, slug, written, title or date_str or f"Post {slug}", title, body))
+              posts.append((int(slug) if slug.isdigit() else -1, when, slug, link, written, title or date_str or f"Post {slug}", title, body))
 
           posts.sort(key=lambda p: (p[0], p[1]), reverse=True)
 
           items = ""
-          for _, when, slug, written, display_title, raw_title, body in posts:
+          for _, when, slug, link, written, display_title, raw_title, body in posts:
               guid = f"{written or f'post-{slug}'}-{raw_title or slug}"
               items += f"""<item>
           <title>{html.escape(display_title)}</title>
-          <link>{SITE}blog/{quote(slug, safe="/")}/</link>
+          <link>{html.escape(link)}</link>
           <guid isPermaLink="false">{html.escape(guid)}</guid>
           <pubDate>{format_datetime(when)}</pubDate>
           <description><![CDATA[{body.replace("]]>", "]]]]><![CDATA[>")}]]></description>
